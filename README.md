@@ -40,6 +40,30 @@ $receiptId = DuoDB::transaction(function () {
 > [!WARNING]
 > PHP 8.0+ is required.
 
+## Installation
+
+### Composer
+
+> [!NOTE]
+> Composer may not work just yet. The package has not been submitted or tagged on Packagist yet
+
+```bash
+composer require duonet-work/duodb
+```
+
+### Single File
+
+Download or clone the `DuoDB.php` file, and if you would like, the example ini file as well.
+
+> [!CAUTION]
+> The location of your ini file **SHOULD NOT** be in your web root. Leaving the ini file in your web root exposes your database secrets. The `$defaultIniFile` allows a complete file path, so feel free to put your ini file anywhere else that is not publicly exposed.
+
+```php
+<?php
+require_once 'DuoDB.php';
+?>
+```
+
 ## SQL
 
 ### runSQL
@@ -49,7 +73,7 @@ Run the given SQL command with the given data types and data.
 > [!NOTE]
 > This code can be run on its own without requiring `connect()` or `configure()`.
 >
-> To do so, your database information, in `duodb.ini`, must be found on the same file path as where the `DuoDB.php` class file is located. Look at the example `duodb.ini` for how the file should be setup.
+> To do so, your database information, in `duodb.ini`, must be found on the same file path as where the `DuoDB.php` class file is located. Look at the example `duodb.example.ini` for how the file should be setup.
 
 #### Code Snippet
 
@@ -164,7 +188,9 @@ DuoDB::connect();
 Connect to the database with the given configuration.
 
 > [!IMPORTANT]
-> If `configure()` was not ran before `connect()`, your database information will be pulled from the `duodb.ini` file in the same path as the `DuoDB.php` class file.
+> If `configure()` was not ran before `connect()`, your database information will be pulled from the ini file at the location specified in the variable `$defaultIniFile` at the top of the `DuoDB.php` class file.
+>
+> Please see the warning under the single-file installation method about ini files.
 
 #### Input
 
