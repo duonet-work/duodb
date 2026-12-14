@@ -1,0 +1,15 @@
+{
+  "name": "duonet-work/duodb",
+  "description": "A single-call PHP 8.0+ MySQLi database controller.",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.0",
+    "ext-mysqli": "*"
+  },
+  "autoload": {
+    "files": [
+      "DuoDB.php"
+    ]
+  }
+}

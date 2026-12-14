@@ -1,12 +1,27 @@
 <?php
 /*
-DuoDB: Version 1.0
+DuoDB: Version 1.1.0
 */
 
 declare(strict_types=1);
 
 class DuoDB
 {
+    /*
+    ======================
+    = Editable variables =
+    ======================
+    */
+
+    // The is the file runSQL will look for the database information from, making DuoDB a one-liner
+    private static string $defaultIniFile = __DIR__ . '/duodb.ini';
+
+    /*
+    ==========================
+    = Non-editable variables =
+    ==========================
+    */
+
     private static ?mysqli $conn = null;
     private static array $config = [];
 
@@ -29,7 +44,7 @@ class DuoDB
                 throw new \RuntimeException("DuoDB (Configuration Error): The file path to the ini file ('$inputConfig') does not exist.");
             }
 
-            $parsedIni = parse_ini_file($inputConfig, true, INI_SCANNER_TYPED);
+            $parsedIni = parse_ini_file($inputConfig, true, INI_SCANNER_RAW);
             if ($parsedIni === false) {
                 throw new \RuntimeException("DuoDB (Configuration Error): Failed to parse the ini file '$inputConfig'.");
             }
@@ -107,7 +122,7 @@ class DuoDB
         }
 
         if (empty(self::$config)) {
-            self::configure(__DIR__ . '/duodb.ini');
+            self::configure(self::$defaultIniFile);
         }
 
         $dbHost = self::$config['host'] . ':' . self::$config['port'];
@@ -141,8 +156,16 @@ class DuoDB
     public static function runSQL(string $sql, string $dataType = '', array $data = []): array
     {
         $dataCount = count($data);
-        if (strlen($dataType) !== $dataCount) {
-            throw new \RuntimeException("DuoDB (Input Error): The amount of data types in the given string ('$dataType') does not equal the amount of data given in the array ($dataCount item(s)).");
+        $dataTypeCount = strlen($dataType);
+
+        if ($dataTypeCount !== $dataCount) {
+            throw new \RuntimeException("DuoDB (RunSQL Input Error): The amount of data types in the given string ('$dataType') does not equal the amount of data given in the array ($dataCount item(s)).");
+        }
+
+        for ($i = 0; $i < $dataTypeCount; $i++) {
+            if (!in_array($dataType[$i], ['i', 'd', 's', 'b'], true)) {
+                throw new \RuntimeException("DuoDB (RunSQL Input Error): Invalid bind type '{$dataType[$i]}' in '$dataType'.");
+            }
         }
 
         $output = [
@@ -162,7 +185,7 @@ class DuoDB
             $stmt = self::$conn->prepare($sql);
 
             if ($stmt->param_count !== $dataCount) {
-                throw new \RuntimeException("DuoDB (SQL Error): The number of SQL placeholders ({$stmt->param_count}) does not equal the amount of data given ({$dataCount}).");
+                throw new \RuntimeException("DuoDB (RunSQL SQL Error): The number of SQL placeholders ({$stmt->param_count}) does not equal the amount of data given ({$dataCount}).");
             }
 
             if ($dataCount > 0) {
@@ -183,7 +206,7 @@ class DuoDB
                 $output['inserted_id'] = $stmt->insert_id;
             }
         } catch (\mysqli_sql_exception $e) {
-            throw new \RuntimeException("DuoDB (Run SQL Database Error): " . $e->getMessage(), (int) $e->getCode(), $e);
+            throw new \RuntimeException("DuoDB (RunSQL Database Error): " . $e->getMessage(), (int) $e->getCode(), $e);
         } finally {
             if ($stmt instanceof \mysqli_stmt) {
                 $stmt->close();
@@ -235,7 +258,6 @@ class DuoDB
             self::$conn->commit();
             self::$inTxn = false;
         } catch (\mysqli_sql_exception $e) {
-            self::$inTxn = false;
             throw new \RuntimeException(
                 "DuoDB (Transaction Database Error): Failed to commit transaction: " . $e->getMessage(),
                 (int) $e->getCode(),
@@ -269,16 +291,20 @@ class DuoDB
 
     public static function transaction(callable $callback): mixed
     {
-        self::beginTxn();
-
         try {
+            self::beginTxn();
             $result = $callback();
+            self::commitTxn();
         } catch (\Throwable $e) {
-            self::rollBackTxn();
+            if (self::$inTxn) {
+                try {
+                    self::rollBackTxn();
+                } catch (\Throwable) {
+                    // Keep the original failure as the primary exception.
+                }
+            }
             throw $e;
         }
-
-        self::commitTxn();
         return $result;
     }
 }

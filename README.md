@@ -1,6 +1,6 @@
 # DuoDB
 
-A single-call PHP MySQLi database controller.
+A single-call PHP 8.0+ MySQLi database controller.
 
 ## Example Code
 
