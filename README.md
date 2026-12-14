@@ -44,9 +44,6 @@ $receiptId = DuoDB::transaction(function () {
 
 ### Composer
 
-> [!NOTE]
-> Composer may not work just yet. The package has not been submitted or tagged on Packagist yet
-
 ```bash
 composer require duonet-work/duodb
 ```
